@@ -30,6 +30,13 @@ EXPOSE 3000
 CMD [ "npm", "run", "dev" ]
 
 
+# Run tests
+FROM dev AS test-runner
+WORKDIR /app
+RUN npm run test
+RUN touch tests.txt
+
+
 # Prod dependencies
 FROM node:24 AS prod-deps
 
@@ -42,6 +49,9 @@ RUN npm ci --omit=dev
 FROM node:24-slim AS prd
 
 WORKDIR /app
+
+# Make sure tests pass
+COPY --from=test-runner /app/tests.txt /tmp
 
 COPY --from=prod-deps /app/node_modules ./node_modules/
 COPY --from=dev /app/src ./src/
