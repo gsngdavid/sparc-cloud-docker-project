@@ -1,13 +1,29 @@
+# Build frontend app
+FROM node:24 AS fe-builder
+
+WORKDIR /app
+COPY client/package*.json .
+RUN npm ci
+COPY client/public/ client/src/ .eslintrc.cjs index.html vite.config.js ./
+
+RUN npm run lint
+RUN npm run build
+
+
+# Backend dev
 FROM node:24 AS dev
 
 WORKDIR /app
 
-COPY package*.json .
+COPY backend/package*.json .
 
 RUN npm ci
 
-COPY src/ ./src/
-COPY spec/ ./spec/
+COPY backend/src/ ./src/
+COPY backend/spec/ ./spec/
+
+# copy client static files
+COPY client/dist/ ./src/static
 
 EXPOSE 3000
 
@@ -18,7 +34,7 @@ CMD [ "npm", "run", "dev" ]
 FROM node:24 AS prod-deps
 
 WORKDIR /app
-COPY package*.json .
+COPY backend/package*.json .
 RUN npm ci --omit=dev 
 
 
@@ -29,7 +45,10 @@ WORKDIR /app
 
 COPY --from=prod-deps /app/node_modules ./node_modules/
 COPY --from=dev /app/src ./src/
-COPY package.json .
+COPY backend/package.json .
+
+# copy client static files
+COPY client/dist/ ./src/static
 
 EXPOSE 3000
 
