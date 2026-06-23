@@ -4,7 +4,12 @@ FROM node:24 AS fe-builder
 WORKDIR /app
 COPY client/package*.json .
 RUN npm ci
-COPY client/public/ client/src/ .eslintrc.cjs index.html vite.config.js ./
+COPY client/public/ ./public
+COPY client/src/ ./src
+COPY client/.eslintrc.cjs ./
+COPY client/index.html ./
+COPY client/vite.config.js ./
+RUN ls -l
 
 RUN npm run lint
 RUN npm run build
@@ -23,7 +28,7 @@ COPY backend/src/ ./src/
 COPY backend/spec/ ./spec/
 
 # copy client static files
-COPY client/dist/ ./src/static
+COPY --from=fe-builder app/dist/ ./src/static
 
 EXPOSE 3000
 
@@ -58,7 +63,7 @@ COPY --from=dev /app/src ./src/
 COPY backend/package.json .
 
 # copy client static files
-COPY client/dist/ ./src/static
+COPY --from=fe-builder app/dist/ ./src/static
 
 EXPOSE 3000
 
