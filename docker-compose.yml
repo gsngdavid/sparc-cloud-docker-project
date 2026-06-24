@@ -1,0 +1,47 @@
+name: todo-app
+
+services:
+  backend:
+    depends_on: 
+      - db
+    build:
+      context: ./
+      target: dev
+    ports:
+      - 3000:3000
+    secrets:
+      - mysql_host
+      - mysql_user
+      - mysql_password
+      - mysql_db
+    environment:
+      MYSQL_HOST_FILE: /run/secrets/mysql_host
+      MYSQL_USER_FILE: /run/secrets/mysql_user
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+      MYSQL_DB_FILE: /run/secrets/mysql_db
+  db:
+    image: mysql:lts
+    restart: always
+    secrets:
+      - mysql_root_password
+      - mysql_db
+      - mysql_user
+      - mysql_password
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_DATABASE_FILE: /run/secrets/mysql_db
+      MYSQL_USER_FILE: /run/secrets/mysql_user
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+    ports:
+      - 3306:3306
+secrets:
+  mysql_host:
+    file: ./secrets/mysql_host.txt
+  mysql_user:
+    file: ./secrets/mysql_user.txt
+  mysql_password:
+    file: ./secrets/mysql_password.txt
+  mysql_root_password:
+    file: ./secrets/mysql_root_password.txt
+  mysql_db:
+    file: secrets/mysql_db.txt
