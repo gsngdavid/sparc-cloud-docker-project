@@ -16,10 +16,10 @@ const {
 let pool;
 
 async function init() {
-    const host = HOST_FILE ? fs.readFileSync(HOST_FILE) : HOST;
-    const user = USER_FILE ? fs.readFileSync(USER_FILE) : USER;
-    const password = PASSWORD_FILE ? fs.readFileSync(PASSWORD_FILE) : PASSWORD;
-    const database = DB_FILE ? fs.readFileSync(DB_FILE) : DB;
+    const host = HOST_FILE ? fs.readFileSync(HOST_FILE).toString() : HOST;
+    const user = USER_FILE ? fs.readFileSync(USER_FILE).toString() : USER;
+    const password = PASSWORD_FILE ? fs.readFileSync(PASSWORD_FILE).toString() : PASSWORD;
+    const database = DB_FILE ? fs.readFileSync(DB_FILE).toString() : DB;
 
     await waitPort({
         host,
@@ -43,7 +43,7 @@ async function init() {
             (err) => {
                 if (err) return rej(err);
 
-                console.log(`Connected to mysql db at host ${HOST}`);
+                console.log(`Connected to mysql db at host '${host}'`);
                 acc();
             },
         );
