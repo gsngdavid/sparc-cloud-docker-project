@@ -3,7 +3,8 @@ name: todo-app
 services:
   backend:
     depends_on: 
-      - db
+      db:
+        condition: service_healthy
     build:
       context: ./
       target: dev
@@ -34,6 +35,18 @@ services:
       MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
     ports:
       - 3306:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:
+
 secrets:
   mysql_host:
     file: ./secrets/mysql_host.txt
