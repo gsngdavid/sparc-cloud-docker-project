@@ -1,5 +1,5 @@
-# Build frontend app
-FROM node:24 AS fe-builder
+# Fronted dev server
+FROM node:24 as fe-dev-server
 
 WORKDIR /app
 COPY client/package*.json .
@@ -9,7 +9,12 @@ COPY client/src/ ./src
 COPY client/.eslintrc.cjs ./
 COPY client/index.html ./
 COPY client/vite.config.js ./
-RUN ls -l
+
+CMD [ "npm", "run", "dev" ]
+
+
+# Build frontend app
+FROM fe-dev-server AS fe-builder
 
 RUN npm run lint
 RUN npm run build

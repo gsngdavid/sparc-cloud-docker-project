@@ -1,6 +1,22 @@
 name: todo-app
 
 services:
+  client:
+    depends_on:
+      - backend
+    build:
+      context: ./
+      target: fe-dev-server
+    ports:
+      - 5173:5173
+    develop:
+      watch:
+        - path: ./client/src
+          action: sync
+          target: /app/src
+
+        - path: ./client/package.json
+          action: rebuild
   backend:
     depends_on: 
       db:
