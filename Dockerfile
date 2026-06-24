@@ -56,7 +56,7 @@ RUN npm ci --omit=dev
 
 
 # Final build
-FROM node:24-slim AS prd
+FROM node:24-slim AS final
 
 WORKDIR /app
 
