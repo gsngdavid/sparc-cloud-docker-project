@@ -1,0 +1,106 @@
+name: todo-app
+
+services:
+  proxy:
+    image: traefik:v2.11
+    user: root
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.endpoint=unix:///var/run/docker.sock
+      - --entrypoints.web.address=:80
+    ports:
+      - 80:80
+    volumes:
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
+
+  client:
+    depends_on:
+      - backend
+    build:
+      context: ./
+      target: fe-dev-server
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.client.rule=Host(`localhost`)
+      - traefik.http.routers.client.entrypoints=web
+      - traefik.http.services.client.loadbalancer.server.port=5173
+    develop:
+      watch:
+        - path: ./client/src
+          action: sync
+          target: /app/src
+
+        - path: ./client/package.json
+          action: rebuild
+
+  backend:
+    depends_on:
+      db:
+        condition: service_healthy
+    build:
+      context: ./
+      target: dev
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.backend.rule=Host(`localhost`) && PathPrefix(`/api`)
+      - traefik.http.routers.backend.entrypoints=web
+      - traefik.http.services.backend.loadbalancer.server.port=3000
+    secrets:
+      - mysql_host
+      - mysql_user
+      - mysql_password
+      - mysql_db
+    environment:
+      MYSQL_HOST_FILE: /run/secrets/mysql_host
+      MYSQL_USER_FILE: /run/secrets/mysql_user
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+      MYSQL_DB_FILE: /run/secrets/mysql_db
+  db:
+    image: mysql:lts
+    restart: always
+    secrets:
+      - mysql_root_password
+      - mysql_db
+      - mysql_user
+      - mysql_password
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_DATABASE_FILE: /run/secrets/mysql_db
+      MYSQL_USER_FILE: /run/secrets/mysql_user
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+    ports:
+      - 3306:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - db_data:/var/lib/mysql
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: always
+    environment:
+      - PMA_HOST=db
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.phpmyadmin.rule=Host(`db.localhost`)
+      - traefik.http.routers.phpmyadmin.entrypoints=web
+      - traefik.http.services.phpmyadmin.loadbalancer.server.port=80
+
+volumes:
+  db_data:
+
+secrets:
+  mysql_host:
+    file: ./secrets/mysql_host.txt
+  mysql_user:
+    file: ./secrets/mysql_user.txt
+  mysql_password:
+    file: ./secrets/mysql_password.txt
+  mysql_root_password:
+    file: ./secrets/mysql_root_password.txt
+  mysql_db:
+    file: secrets/mysql_db.txt
